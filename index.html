@@ -1,8 +1,314 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Hello People</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automation Studio — licences for automation tools</title>
+<meta name="description" content="Buy verified automation tools with instant licence keys, a customer dashboard and per-machine activation. bKash and Nagad accepted.">
+<meta name="theme-color" content="#F5F6FA">
+<script>(function(){try{var t=localStorage.getItem("as_theme")||"light";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 </head>
-<body>Hello People</body>
+<body>
+
+<header class="site-head" id="head">
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="">
+      <span><b>AUTOMATION <span>STUDIO</span></b><i>licence platform</i></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#products">Products</a>
+      <a href="#how">How it works</a>
+      <a href="#platform">Platform</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <button class="theme-btn" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+      </button>      <a class="btn btn-ghost btn-sm" href="app.html">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="#products">Get started</a>
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mmenu" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mmenu" id="mmenu" hidden>
+  <a href="#products">Products</a>
+  <a href="#how">How it works</a>
+  <a href="#platform">Platform</a>
+  <a href="#faq">FAQ</a>
+  <a href="app.html">Sign in</a>
+  <a href="#products" class="mmenu-cta">Get started</a>
+</div>
+
+<main>
+  <!-- ------------------------------------------------------------- hero -- -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <span class="eyebrow"><span class="dot"></span>AI &amp; automation licensing</span>
+        <h1>Buy the tool.<br><span class="grad">Get the key in seconds.</span></h1>
+        <p class="lead">
+          Automation Studio sells verified automation tools and AI access with instant licence keys,
+          a customer dashboard, and activation bound to your machine — no waiting on a chat reply.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#products">
+            Browse products
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
+        </div>
+        <div class="hero-meta">
+          <span><b>5</b> products</span>
+          <span><b>Instant</b> key delivery</span>
+          <span><b>1 key</b> per machine</span>
+          <span><b>bKash</b> / Nagad</span>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <div class="console">
+          <div class="console-bar"><i></i><i></i><i></i><span>licence.automationstudio.online</span></div>
+          <div class="console-body">
+            <div><span class="c-dim">$</span> studio licence issue <span class="c-dim">--product</span> newcat <span class="c-dim">--days</span> 30</div>
+            <div class="keyline" id="heroKey">NEWCAT-•••••-•••••-••••••••</div>
+            <div class="console-rows">
+              <div class="crow"><span>status</span><span class="c-ok">active</span></div>
+              <div class="crow"><span>seats</span><span>1 computer</span></div>
+              <div class="crow"><span>expires</span><span class="c-cy" id="heroExp">—</span></div>
+              <div class="crow"><span>signature</span><span class="c-dim">rsa-sha256 · verified</span></div>
+            </div>
+            <div style="margin-top:14px"><span class="c-dim">&gt;</span> stored in your dashboard <span class="c-ok">✓</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="strip">
+        <div class="strip-in">
+          <div class="strip-item"><b>5</b><span>tools &amp; passes</span></div>
+          <div class="strip-item"><b>&lt; 60s</b><span>key delivery</span></div>
+          <div class="strip-item"><b>1–10</b><span>machines per key</span></div>
+          <div class="strip-item"><b>24/7</b><span>dashboard access</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- products -- -->
+  <section id="products">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-label">01 / Catalog</div>
+          <h2>Pick the tool. Pay once. It's in your dashboard.</h2>
+          <p>Every product ships with a licence key you can see, copy and track. Terms are shown before you pay.</p>
+        </div>
+        <div class="filters" id="filters">
+          <button class="chip on" data-f="all" aria-pressed="true">All products</button>
+          <button class="chip" data-f="ai" aria-pressed="false">AI tools</button>
+          <button class="chip" data-f="productivity" aria-pressed="false">Productivity</button>
+          <button class="chip" data-f="developer" aria-pressed="false">Developer</button>
+        </div>
+      </div>
+
+      <div class="grid-products" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- how -- -->
+  <section id="how" style="padding-top:20px">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-label">02 / How it works</div>
+          <h2>Three steps, no back-and-forth.</h2>
+          <p>You see the price, the duration and the key before money moves.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="n">STEP 01</div>
+          <h4>Create an account</h4>
+          <p>Email and password. Your orders, keys and invoices live in one dashboard.</p>
+        </div>
+        <div class="step reveal">
+          <div class="n">STEP 02</div>
+          <h4>Buy the product</h4>
+          <p>Checkout with bKash or Nagad. The order is recorded instantly with a reference.</p>
+        </div>
+        <div class="step reveal">
+          <div class="n">STEP 03</div>
+          <h4>Use your key</h4>
+          <p>The licence appears in your dashboard and activates on your machine. Move it once if you change PC.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- platform -- -->
+  <section id="platform">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-label">03 / The platform</div>
+          <h2>Not a chat window. A licence system.</h2>
+          <p>Keys are signed by the server and bound to hardware, so a copied file does not work on a second PC.</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div class="fcard big reveal">
+          <div>
+            <h3>Your own dashboard</h3>
+            <p>See every licence, its expiry and how many machines use it. Copy a key, download a receipt, release a PC when you upgrade.</p>
+            <ul class="ticks">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Live status: active, expiring, revoked</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Every order and invoice in one place</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Move a seat without contacting support</li>
+            </ul>
+          </div>
+          <div class="mock">
+            <div class="mock-bar"><i></i><i></i><i></i><span style="margin-left:6px">dashboard / licences</span></div>
+            <div class="mock-body">
+              <div class="mrow"><b>NewCat automation</b><span class="pill ok">ACTIVE</span></div>
+              <div class="mrow"><span class="c-dim" style="color:#6B7796">NEWCAT-····-····-········</span><span style="color:#8F99BA">28d left</span></div>
+              <div class="mrow"><b>Accio AI pass</b><span class="pill ok">ACTIVE</span></div>
+              <div class="mrow"><span style="color:#6B7796">ACCIO-····-····-········</span><span style="color:#8F99BA">12d left</span></div>
+              <div class="mrow"><b>ClickUp workspace</b><span class="pill warn">3d left</span></div>
+              <div class="mrow"><span style="color:#6B7796">CLICK-····-····-········</span><span style="color:#8F99BA">1 PC</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fcard reveal">
+          <h3>Signed licences</h3>
+          <p>Every "valid" answer carries an RSA signature over the key, machine and expiry. A fake server cannot produce it.</p>
+        </div>
+        <div class="fcard reveal">
+          <h3>Bound to hardware</h3>
+          <p>A copied licence file stops working on the next machine — the seat follows the PC, not a text file.</p>
+        </div>
+        <div class="fcard reveal">
+          <h3>Instant delivery</h3>
+          <p>No manual approval queue. The key exists the moment payment is confirmed, day or night.</p>
+        </div>
+        <div class="fcard reveal">
+          <h3>Clear receipts</h3>
+          <p>Invoice number, product, duration and amount — printable, and never rewritten after the sale.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- faq -- -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-label">04 / FAQ</div>
+          <h2>Before you buy.</h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>How fast do I get the licence?</summary>
+          <p>Immediately after checkout. The key appears in your dashboard and is emailed to the address on the account.</p>
+        </details>
+        <details>
+          <summary>What does "1 key, 1 machine" mean?</summary>
+          <p>The licence activates on one computer. Replacing the PC? Release the seat in your dashboard and activate on the new one. Multi-PC keys are available at 2× and 3× the price.</p>
+        </details>
+        <details>
+          <summary>Which payments do you take?</summary>
+          <p>bKash and Nagad. Payment details are shown at checkout and every order gets a reference number you can quote.</p>
+        </details>
+        <details>
+          <summary>What happens when a licence expires?</summary>
+          <p>The tool keeps your data but stops running until you renew. Renewals extend from the current expiry, not from today, so you never lose days.</p>
+        </details>
+        <details>
+          <summary>Are these official partnerships?</summary>
+          <p>No. Automation Studio resells access and licences; product names belong to their owners. Scope, limits and delivery terms are stated on each product page before payment.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- cta -- -->
+  <section style="padding-top:10px">
+    <div class="wrap">
+      <div class="cta reveal">
+        <div>
+          <h2>Start with one product.</h2>
+          <p>Create an account, buy a single licence, and see the dashboard for yourself. No subscription, no lock-in.</p>
+        </div>
+        <div class="acts">
+          <a class="btn btn-primary" href="#products">Choose a product</a>
+          <a class="btn btn-ghost" href="https://wa.me/8801410014442" target="_blank" rel="noopener">Ask on WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:12px">
+          <img src="assets/logo.png" alt="">
+          <span><b>AUTOMATION <span>STUDIO</span></b><i>licence platform</i></span>
+        </a>
+        <p style="color:var(--dim);font-size:13px;max-width:300px;margin:12px 0 0">
+          Automation tools and AI access for people who ship. Dhaka, Bangladesh.
+        </p>
+      </div>
+      <div>
+        <h5>Products</h5>
+        <a href="#products">Z AI Unlimited</a>
+        <a href="#products">Accio AI Unlimited</a>
+        <a href="#products">ClickUp Unlimited</a>
+        <a href="#products">Minimax API</a>
+        <a href="#products">Devin AI</a>
+      </div>
+      <div>
+        <h5>Account</h5>
+        <a href="app.html">Dashboard</a>
+        <a href="app.html#licences">My licences</a>
+        <a href="app.html#orders">Orders</a>
+        <a href="app.html#support">Support</a>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <a href="#faq">FAQ</a>
+        <a href="https://wa.me/8801410014442" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="mailto:developerx444@gmail.com">Email</a>
+        <a href="#platform">How licences work</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> Automation Studio. All product names belong to their owners.</span>
+      <span>Terms · Privacy · Refund policy</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ------------------------------------------------------------- checkout -- -->
+<div class="overlay" id="ov">
+  <div class="modal" id="modal" style="position:relative"></div>
+</div>
+
+<script src="assets/site.js"></script>
+</body>
 </html>
