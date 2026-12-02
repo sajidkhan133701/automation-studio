@@ -1,5 +1,7 @@
 # Automation Studio — storefront + customer dashboard
 
+**Live:** https://automationstudio.online · **Default theme: light** (sun/moon toggle, remembered per browser, no flash on load).
+
 Static site (no build step). Five files do everything:
 
 ```

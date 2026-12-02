@@ -107,7 +107,7 @@ const AS = (() => {
     return s;
   }
   function makeKey(product) {
-    const prefix = product.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase();
+    const prefix = String(product.id || product.name).replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8);
     return `${prefix}-${group(5)}-${group(5)}-${group(8)}`;
   }
 
