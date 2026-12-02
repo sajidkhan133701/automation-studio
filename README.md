@@ -98,23 +98,39 @@ catalog card ──Buy now──▶ create account (name*, phone*, email*, passw
   paid-via, licence key box, terms and signature line. Unpaid receipts show "Issued after payment" and a
   **Complete on WhatsApp** action instead of Print.
 
-### Payment collection (added 2 Dec)
+### Payment collection (v3 — server verified)
 
-Modelled on the seller's earlier Daraz-clone checkout, which used manual bKash/Nagad with a transaction ID:
+```
+checkout ──▶ POST /api/shop/order            → invoice INV-2026-00001 (draft)
+             (name, phone, email, product)
+          ── show  Send ৳300 → bKash +880 1886 609972, reference INV-2026-00001
+          ── customer types the Transaction ID
+          ── POST /api/shop/order (invoice + trx) → status pending
+                                    │
+                     licence panel → Payments tab
+                                    │  Confirm  → key minted on the server
+                                    │  Email receipt (mailto or Resend)
+                                    ▼
+          customer dashboard polls /api/shop/status → key appears in My licences
+```
 
-- **bKash / Nagad** — the checkout shows *Send exactly ৳X* → *To (Send Money) 017886609972* with a Copy button,
-  then requires a **Transaction ID**. Submitting creates a **pending** order (no licence yet) and a receipt
-  stamped `PENDING` with the TrxID printed on it.
-- **WhatsApp** — no TrxID; opens a chat pre-filled with product, amount and invoice number.
-- The pending receipt's primary action is **Send proof on WhatsApp**, pre-filled as
-  `Payment proof for INV-2026-00001 — TrxID 9F2K7LQ1XZ — ৳500`, so the seller can verify in the bKash app and
-  issue the key from the licence panel.
-- A demo shortcut that issues the key without verification is **hidden** and only appears with `?demo=1` on the
-  URL. Remove it before launch.
+- The **invoice is created before payment** (`draft`), because the buyer has to write it in the bKash
+  "Reference" box. The number is server-side (`ls_shop_orders.invoice`), sequential per year.
+- **Prices come from the server** (`SHOP_PRODUCTS` in the worker) — a tampered browser cannot send ৳1.
+- Submitting the TrxID flips the order to **pending**. No key exists yet.
+- The seller opens **Payments** in the licence panel:
+  - `Confirm` mints the licence through the same `ls_licenses` path (paid, 30 days, note = invoice), links it
+    to the order and returns the key;
+  - `Reject` closes the order with a note and issues nothing;
+  - `Email receipt` opens a pre-filled email with invoice, amount, TrxID and key. If `RESEND_API_KEY` is set on
+    the worker, `Confirm` also sends it automatically and reports `emailed: true`.
+- The customer's dashboard shows a **Waiting for verification** card and a **Check now** button; once confirmed
+  the key lands under *My licences* without them doing anything else.
+- Endpoints: `POST /api/shop/order`, `GET /api/shop/status` (public, CORS-limited to the storefront origins,
+  rate-limited per IP), `GET /admin/api/shop`, `POST /admin/api/shop/action` (session + `x-ls` header).
 
-Automated gateways are **not** wired: the old repo's bKash integration was a stub (`status: "structure-ready"`)
-and its SSLCommerz code only created a session (no success/fail callback, no order confirmation). Going live
-with a gateway needs the customer backend plus merchant credentials — see §4.
+To enable automatic email: `wrangler secret put RESEND_API_KEY`, verify `automationstudio.online` in Resend and
+set `MAIL_FROM` if you want a different sender. Without it, the panel still hands you the finished email.
 
 ### What is demo today
 
