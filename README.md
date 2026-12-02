@@ -129,8 +129,16 @@ checkout ──▶ POST /api/shop/order            → invoice INV-2026-00001 (d
 - Endpoints: `POST /api/shop/order`, `GET /api/shop/status` (public, CORS-limited to the storefront origins,
   rate-limited per IP), `GET /admin/api/shop`, `POST /admin/api/shop/action` (session + `x-ls` header).
 
-To enable automatic email: `wrangler secret put RESEND_API_KEY`, verify `automationstudio.online` in Resend and
-set `MAIL_FROM` if you want a different sender. Without it, the panel still hands you the finished email.
+Automatic email is live: the worker sends through **Resend** as
+`Automation Studio <activation@automationstudio.online>`, and `activation@` also forwards to the owner's Gmail
+through Cloudflare Email Routing (so replies arrive).
+
+- Secret: `RESEND_API_KEY` on the worker (Sending access, domain `automationstudio.online`).
+- Sender default: `MAIL_FROM` falls back to `Automation Studio <activation@automationstudio.online>`.
+- DNS in Cloudflare: `resend._domainkey` TXT, `rsend` and `send` CNAMEs (DNS-only). Resend's root MX was
+  deliberately **not** added — it would replace Cloudflare Email Routing's MX.
+- Verified delivery: DKIM `signed-by automationstudio.online`, `mailed-by resend.automationstudio.online`,
+  landed in Gmail Primary (not spam).
 
 ### What is demo today
 
