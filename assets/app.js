@@ -12,6 +12,7 @@
   const toast = document.getElementById("toast");
 
   let state = AS.load();
+  let draft = null;            // { invoice, amount, productId }
   let panel = route().panel;
   let arg = route().arg;
 
@@ -106,6 +107,25 @@
       </div>`;
   }
 
+
+  function pendingBlock() {
+    const rows = state.orders.filter((o) => o.status === "pending");
+    if (!rows.length) return "";
+    return `<div class="panel" style="margin-top:0;border-color:rgba(180,83,9,.35)">
+      <div class="panel-h"><h3>Waiting for verification</h3>
+        <div class="right"><button class="btn btn-ghost btn-sm" id="syncBtn">Check now</button></div></div>
+      <div class="panel-b" style="display:grid;gap:8px">
+        ${rows.map((o) => `<div class="pb-row" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+          <span><b>${o.product}</b><div style="font-size:11.5px;color:var(--dim)">${o.invoice || o.id}${o.trx ? " · TrxID " + o.trx : ""}</div></span>
+          <span style="display:flex;gap:8px;align-items:center">${AS.money(o.amount)}
+            <span class="pill warn">PENDING</span></span>
+        </div>`).join("")}
+        <p style="font-size:11.5px;color:var(--dim-2);margin:0">
+          We check the transaction in bKash/Nagad and issue your key. It appears under <b>My licences</b>.
+        </p>
+      </div></div>`;
+  }
+
   /* --------------------------------------------------------------- panels */
   function renderOverview() {
     const lics = state.licences;
@@ -125,6 +145,8 @@
           </div>
           <a class="btn btn-primary btn-sm" href="#checkout">Go to checkout</a>
         </div></div>` : ""}
+
+      ${pendingBlock()}
 
       <div class="cards">
         <div class="stat"><div class="k">Active licences</div><div class="v">${active}</div><div class="m">${lics.length} total</div></div>
@@ -164,8 +186,9 @@
   }
 
   function renderLicences() {
-    if (!state.licences.length) return `<div class="panel"><div class="empty">Nothing here yet. <a href="#catalog" style="color:var(--accent)">Buy your first licence</a>.</div></div>`;
-    return `<div class="panel"><div class="panel-h"><h3>${state.licences.length} licences</h3>
+    const pend = pendingBlock();
+    if (!state.licences.length) return `<div class="panel"><div class="empty">Nothing here yet. <a href="#catalog" style="color:var(--accent)">Buy your first licence</a>.</div></div>` + pend;
+    return pend + `<div class="panel"><div class="panel-h"><h3>${state.licences.length} licences</h3>
         <div class="right"><a class="btn btn-ghost btn-sm" href="#catalog">Buy another</a></div></div>
       <div class="panel-b">${state.licences.map(licenceCard).join("")}</div></div>`;
   }
@@ -213,11 +236,12 @@
               <div class="pb-row"><span>Send exactly</span><b>${AS.money(p.price)}</b></div>
               <div class="pb-row"><span>To (Send Money)</span>
                 <b class="mono">${AS.WA_NUMBER}
-                  <button class="btn btn-ghost btn-sm" data-copy="${AS.WA_NUMBER}" style="margin-left:6px">Copy</button>
+                  <button class="btn btn-ghost btn-sm" data-copy="${AS.WA_TEL}" style="margin-left:6px">Copy</button>
                 </b>
               </div>
-              <div class="pb-note">bKash or Nagad → <b>Send Money</b> to the number above, then type the
-                Transaction ID from the confirmation SMS below.</div>
+              <div class="pb-row"><span>Reference</span><b class="mono" id="refNo">reserving…</b></div>
+              <div class="pb-note">bKash or Nagad → <b>Send Money</b> to the number above and put the
+                <b>reference</b> above in the bKash "Reference" box. Then type the Transaction ID here.</div>
               <div class="field" style="margin:10px 0 0">
                 <label>Transaction ID <span style="color:var(--accent)">*</span></label>
                 <input id="trx" placeholder="e.g. 9F2K7LQ1XZ" autocomplete="off">
@@ -350,7 +374,7 @@
       <div class="panel" style="margin-top:0">
         <div class="panel-h"><h3>Talk to us</h3></div>
         <div class="panel-b" style="display:grid;gap:10px">
-          <a class="lic" href="https://wa.me/88017886609972" target="_blank" rel="noopener" style="text-decoration:none">
+          <a class="lic" href="https://wa.me/8801886609972" target="_blank" rel="noopener" style="text-decoration:none">
             <div class="h"><div><h4>WhatsApp</h4><div class="meta">${AS.WA_NUMBER} · fastest</div></div><span class="pill ok">ONLINE</span></div>
           </a>
           <div class="lic">
@@ -382,6 +406,54 @@
       </div>`;
   }
 
+
+  /* -------------------------------------------------------- invoice + sync */
+  async function hydrateCheckout() {
+    const p = AS.cartProduct();
+    const el = document.getElementById("refNo");
+    if (!p || !el) return;
+    if (draft && draft.productId === p.id) { el.textContent = draft.invoice; return; }
+
+    try {
+      const j = await AS.reserveInvoice(p, state.user);
+      draft = { invoice: j.invoice, amount: j.amount, productId: p.id };
+      el.textContent = j.invoice;
+      el.style.color = "var(--text)";
+    } catch (e) {
+      el.textContent = "server unreachable";
+      el.style.color = "var(--warning, #B45309)";
+      showToast("Could not reserve an invoice — " + e.message);
+    }
+  }
+
+  async function syncPending() {
+    const pend = state.orders.filter((o) => o.status === "pending" && /^INV-/.test(o.invoice || ""));
+    if (!pend.length) return false;
+    let changed = false;
+    for (const o of pend) {
+      try {
+        const j = await AS.orderStatus(o.invoice, state.user.phone);
+        if (j.ok && j.status === "confirmed" && j.key) {
+          if (!state.licences.some((l) => l.key === j.key)) {
+            const p = AS.products.find((x) => x.name === o.product) || { days: 30, seats: 1 };
+            state.licences.unshift({
+              key: j.key, product: o.product, productId: o.productId,
+              seats: p.seats || 1, started: o.date, expires: (j.expires || "").slice(0, 10),
+              days: p.days || 30, status: "active", orderId: o.id, devices: [], price: o.amount,
+            });
+          }
+          o.status = "paid";
+          changed = true;
+        } else if (j.ok && j.status === "rejected") {
+          o.status = "rejected";
+          changed = true;
+        }
+      } catch (e) { /* offline: try later */ }
+    }
+    if (changed) { AS.save(state); state = AS.load(); }
+    return changed;
+  }
+
   /* --------------------------------------------------------------- router */
   function render() {
     const [t, s] = COPIES[panel] || COPIES.overview;
@@ -394,7 +466,7 @@
     if (panel === "overview") view.innerHTML = renderOverview();
     else if (panel === "licences") view.innerHTML = renderLicences();
     else if (panel === "catalog") view.innerHTML = renderCatalog();
-    else if (panel === "checkout") view.innerHTML = renderCheckout();
+    else if (panel === "checkout") { view.innerHTML = renderCheckout(); hydrateCheckout(); }
     else if (panel === "orders") view.innerHTML = renderOrders();
     else if (panel === "invoices") view.innerHTML = renderInvoices();
     else if (panel === "support") view.innerHTML = renderSupport();
@@ -473,16 +545,35 @@
         return;
       }
 
-      const { order } = AS.pay(method, { trxId: trx, verifyNow: false });
+      if (!draft || !draft.invoice) {
+        showToast("Still reserving the invoice — one moment");
+        return;
+      }
+
+      if (method !== "WhatsApp") {
+        const res = await AS.submitPayment(draft.invoice, trx, method, state.user.phone);
+        if (!res.ok) { showToast(res.message || "Could not submit the payment"); return; }
+      }
+
+      const { order } = AS.pay(method, { trxId: trx, invoice: draft.invoice, verifyNow: false });
+      draft = null;
       state = AS.load();
 
-      const msg = method === "WhatsApp"
-        ? `Hi! I want to pay for ${p.name} — ${AS.money(p.price)} (${order.invoice}). Account: ${state.user.name}, ${state.user.phone}`
-        : `Payment sent for ${order.invoice}\nProduct: ${p.name}\nAmount: ${AS.money(p.price)}\nMethod: ${method}\nTransaction ID: ${trx}\nName: ${state.user.name}\nPhone: ${state.user.phone}`;
-
-      if (method === "WhatsApp") window.open(AS.waLink(msg), "_blank", "noopener");
+      if (method === "WhatsApp") {
+        const msg = `Hi! I want to pay for ${p.name} — ${AS.money(p.price)} (${order.invoice}). Account: ${state.user.name}, ${state.user.phone}`;
+        window.open(AS.waLink(msg), "_blank", "noopener");
+      }
       location.hash = "#receipt/" + order.id;
-      showToast(method === "WhatsApp" ? "Order saved — finish on WhatsApp" : "Payment submitted for verification");
+      showToast(method === "WhatsApp" ? "Order saved — finish on WhatsApp" : "Payment submitted — waiting for verification");
+      return;
+    }
+
+    const sync = e.target.closest("#syncBtn");
+    if (sync) {
+      sync.textContent = "Checking…";
+      const got = await syncPending();
+      render();
+      showToast(got ? "Verified — key added" : "Not verified yet");
       return;
     }
 
@@ -530,6 +621,7 @@
     if (!state.user) { showGate(); return; }
     gate.hidden = true;
     app.hidden = false;
+    syncPending().then((ch) => { if (ch) { state = AS.load(); render(); } });
 
     const r = route();
     panel = r.panel; arg = r.arg;

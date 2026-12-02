@@ -9,8 +9,10 @@ document.documentElement.classList.add("js");
 
 const AS = (() => {
   const KEY = "as_state_v1";
-  const WA_NUMBER = "017886609972";
-  const WA_LINK = "https://wa.me/88017886609972";
+  const WA_NUMBER = "+880 1886 609972";
+  const WA_TEL = "8801886609972";
+  const API = "https://license.automationstudio.online";
+  const WA_LINK = "https://wa.me/8801886609972";
 
   const products = [
     {
@@ -150,7 +152,7 @@ const AS = (() => {
     const order = {
       id: "AS-" + String(1000 + n),
       seq: n,
-      invoice: invoiceNo(now.getFullYear(), n),
+      invoice: String(opts.invoice || invoiceNo(now.getFullYear(), n)),
       product: p.name, productId: p.id, amount: p.price,
       date: stamp(now), status: pending ? "pending" : "paid", method,
       trx: String(opts.trxId || "")
@@ -175,10 +177,42 @@ const AS = (() => {
     return WA_LINK + "?text=" + encodeURIComponent(text);
   }
 
+
+  /* ------------------------------------------------------------ shop api */
+  async function reserveInvoice(product, user) {
+    const r = await fetch(API + "/api/shop/order", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        product: product.id, name: user.name, phone: user.phone, email: user.email,
+      }),
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.message || "Could not reserve an invoice");
+    return j;                       // { invoice, amount, days, product }
+  }
+
+  async function submitPayment(invoice, trx, method, phone) {
+    const r = await fetch(API + "/api/shop/order", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ product: "zai", invoice, trx, method, phone }),
+    });
+    return await r.json();
+  }
+
+  async function orderStatus(invoice, phone) {
+    const u = API + "/api/shop/status?invoice=" + encodeURIComponent(invoice) +
+              "&phone=" + encodeURIComponent(phone || "");
+    const r = await fetch(u);
+    return await r.json();
+  }
+
   return {
     products, load, save, createAccount, signIn, addToCart, cartProduct, clearCart,
     pay, money, daysLeft, stamp, makeKey, group, waLink,
-    WA_NUMBER, WA_LINK
+    reserveInvoice, submitPayment, orderStatus, API,
+    WA_NUMBER, WA_TEL, WA_LINK
   };
 })();
 
