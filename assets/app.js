@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Customer dashboard — reads the same demo store as the storefront.
+   Customer dashboard — same demo store as the storefront.
+   Everything happens here: catalog, cart, payment, receipt.
    ========================================================================== */
 
 (() => {
@@ -11,13 +12,22 @@
   const toast = document.getElementById("toast");
 
   let state = AS.load();
-  let panel = (location.hash || "#overview").slice(1);
+  let panel = route().panel;
+  let arg = route().arg;
+
+  function route() {
+    const h = (location.hash || "#overview").slice(1);
+    const [p, a] = h.split("/");
+    return { panel: p || "overview", arg: a || "" };
+  }
 
   const COPIES = {
     overview: ["Overview", "Everything you own, in one place."],
     licences: ["My licences", "Keys, seats and expiry for every product."],
+    catalog: ["Buy a product", "Add a licence to the cart — payment happens right here."],
+    checkout: ["Checkout", "Confirm the item, choose how you pay."],
     orders: ["Orders", "Every purchase with its reference."],
-    invoices: ["Invoices", "Printable receipts for your records."],
+    invoices: ["Invoices", "Printable receipts, same format as the licence server."],
     support: ["Support", "Talk to a human, usually within the hour."],
     settings: ["Settings", "Your account details."]
   };
@@ -40,11 +50,11 @@
     };
   }
 
-  /* ----------------------------------------------------------------- theme */
+  /* ------------------------------------------------------------------ bits */
   function pillFor(l) {
     const left = AS.daysLeft(l.expires);
-    if (l.status === "revoked") return '<span class="pill" style="color:#FF6B6B;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.1)">REVOKED</span>';
-    if (left === 0) return '<span class="pill" style="color:#FF6B6B;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.1)">EXPIRED</span>';
+    if (l.status === "revoked") return '<span class="pill" style="color:var(--bad);border:1px solid rgba(211,58,58,.32);background:rgba(211,58,58,.10)">REVOKED</span>';
+    if (left === 0) return '<span class="pill" style="color:var(--bad);border:1px solid rgba(211,58,58,.32);background:rgba(211,58,58,.10)">EXPIRED</span>';
     if (left !== null && left <= 5) return `<span class="pill warn">${left}D LEFT</span>`;
     return '<span class="pill ok">ACTIVE</span>';
   }
@@ -81,6 +91,21 @@
       </div>`;
   }
 
+  function prodCard(p) {
+    return `
+      <div class="lic">
+        <div class="h">
+          <div><h4>${p.name}</h4><div class="meta">${p.tag} · ${p.delivery} · ${p.days} days</div></div>
+          <div class="price" style="font-size:17px">${AS.money(p.price)}</div>
+        </div>
+        <p style="margin:0;color:var(--dim);font-size:13px">${p.desc}</p>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-primary btn-sm" data-add="${p.id}">Add to cart</button>
+          <a class="btn btn-ghost btn-sm" href="#licences">My licences</a>
+        </div>
+      </div>`;
+  }
+
   /* --------------------------------------------------------------- panels */
   function renderOverview() {
     const lics = state.licences;
@@ -88,9 +113,19 @@
     const devices = lics.reduce((a, l) => a + (l.devices || []).length, 0);
     const next = lics.filter((l) => AS.daysLeft(l.expires) !== null)
       .sort((a, b) => AS.daysLeft(a.expires) - AS.daysLeft(b.expires))[0];
-    const spent = state.orders.reduce((a, o) => a + Number(o.amount || 0), 0);
+    const spent = state.orders.filter((o) => o.status === "paid").reduce((a, o) => a + Number(o.amount || 0), 0);
+    const cart = AS.cartProduct();
 
     return `
+      ${cart ? `<div class="panel" style="margin-top:0;border-color:rgba(232,93,18,.35)">
+        <div class="panel-b" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="flex:1 1 240px">
+            <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent)">IN YOUR CART</div>
+            <div style="font-weight:600;margin-top:3px">${cart.name} · ${AS.money(cart.price)}</div>
+          </div>
+          <a class="btn btn-primary btn-sm" href="#checkout">Go to checkout</a>
+        </div></div>` : ""}
+
       <div class="cards">
         <div class="stat"><div class="k">Active licences</div><div class="v">${active}</div><div class="m">${lics.length} total</div></div>
         <div class="stat"><div class="k">Machines</div><div class="v">${devices}</div><div class="m">of ${lics.reduce((a, l) => a + l.seats, 0)} seats</div></div>
@@ -99,10 +134,10 @@
       </div>
 
       <div class="panel">
-        <div class="panel-h"><h3>Your licences</h3><div class="right"><a class="btn btn-ghost btn-sm" href="index.html#products">Add one</a></div></div>
+        <div class="panel-h"><h3>Your licences</h3><div class="right"><a class="btn btn-ghost btn-sm" href="#catalog">Buy another</a></div></div>
         <div class="panel-b">
           ${lics.length ? lics.slice(0, 3).map(licenceCard).join("") :
-            `<div class="empty">No licences yet. <a href="index.html#products" style="color:var(--accent)">Browse the catalog</a>.</div>`}
+            `<div class="empty">No licences yet. <a href="#catalog" style="color:var(--accent)">Browse the catalog</a>.</div>`}
         </div>
       </div>
 
@@ -123,54 +158,187 @@
           <td>${o.date}</td>
           <td>${o.method}</td>
           <td><b>${AS.money(o.amount)}</b></td>
-          <td><span class="pill ok">PAID</span></td>
+          <td>${o.status === "paid" ? '<span class="pill ok">PAID</span>' : '<span class="pill warn">AWAITING</span>'}</td>
         </tr>`).join("")}</tbody>
     </table>`;
   }
 
   function renderLicences() {
-    if (!state.licences.length) return `<div class="panel"><div class="empty">Nothing here yet. <a href="index.html#products" style="color:var(--accent)">Buy your first licence</a>.</div></div>`;
+    if (!state.licences.length) return `<div class="panel"><div class="empty">Nothing here yet. <a href="#catalog" style="color:var(--accent)">Buy your first licence</a>.</div></div>`;
     return `<div class="panel"><div class="panel-h"><h3>${state.licences.length} licences</h3>
-        <div class="right"><a class="btn btn-ghost btn-sm" href="index.html#products">Buy another</a></div></div>
+        <div class="right"><a class="btn btn-ghost btn-sm" href="#catalog">Buy another</a></div></div>
       <div class="panel-b">${state.licences.map(licenceCard).join("")}</div></div>`;
   }
 
+  function renderCatalog() {
+    return `<div class="panel" style="margin-top:0"><div class="panel-h"><h3>Catalog</h3>
+        <div class="right"><span style="font-size:12px;color:var(--dim)">Same prices as the storefront</span></div></div>
+      <div class="panel-b" style="display:grid;gap:10px">${AS.products.map(prodCard).join("")}</div></div>`;
+  }
+
+  function renderCheckout() {
+    const p = AS.cartProduct();
+    if (!p) {
+      return `<div class="panel" style="margin-top:0"><div class="empty">
+        Your cart is empty. <a href="#catalog" style="color:var(--accent)">Pick a product</a>.
+      </div></div>`;
+    }
+    return `
+      <div class="cols" style="align-items:start">
+        <div class="panel" style="margin-top:0">
+          <div class="panel-h"><h3>Order summary</h3></div>
+          <div class="panel-b">
+            <div class="summary" style="margin:0">
+              <div class="r"><span>${p.name}</span><b>${AS.money(p.price)}</b></div>
+              <div class="r"><span>Duration</span><b>${p.days} days</b></div>
+              <div class="r"><span>Machines</span><b>${p.seats}</b></div>
+              <div class="r"><span>Delivery</span><b>${p.delivery}</b></div>
+              <div class="r total"><span>Total</span><b>${AS.money(p.price)}</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:0">
+          <div class="panel-h"><h3>How you pay</h3></div>
+          <div class="panel-b" style="display:grid;gap:10px">
+            <label class="payopt"><input type="radio" name="pm" value="bKash" checked>
+              <span><b>bKash</b><i>Send money, then confirm here</i></span></label>
+            <label class="payopt"><input type="radio" name="pm" value="Nagad">
+              <span><b>Nagad</b><i>Same flow, Nagad wallet</i></span></label>
+            <label class="payopt"><input type="radio" name="pm" value="WhatsApp">
+              <span><b>WhatsApp</b><i>Arrange payment with us on ${AS.WA_NUMBER}</i></span></label>
+
+            <button class="btn btn-primary btn-block" id="payBtn">Pay ${AS.money(p.price)}</button>
+            <p style="font-size:11.5px;color:var(--dim-2);margin:2px 0 0">
+              Demo mode: bKash and Nagad are simulated. WhatsApp opens a chat with the order pre-filled.
+            </p>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderOrders() {
-    return `<div class="panel"><div class="panel-h"><h3>Order history</h3></div>${ordersTable(state.orders)}</div>`;
+    return `<div class="panel" style="margin-top:0"><div class="panel-h"><h3>Order history</h3></div>${ordersTable(state.orders)}</div>`;
   }
 
   function renderInvoices() {
-    if (!state.orders.length) return `<div class="panel"><div class="empty">No invoices yet.</div></div>`;
-    return `<div class="panel">
+    if (!state.orders.length) return `<div class="panel" style="margin-top:0"><div class="empty">No invoices yet.</div></div>`;
+    return `<div class="panel" style="margin-top:0">
       <div class="panel-h"><h3>Invoices</h3></div>
       <table class="tbl">
-        <thead><tr><th>Invoice</th><th>Product</th><th>Date</th><th>Amount</th><th></th></tr></thead>
+        <thead><tr><th>Invoice</th><th>Product</th><th>Date</th><th>Amount</th><th>Status</th><th></th></tr></thead>
         <tbody>${state.orders.map((o) => `
           <tr>
-            <td class="mono">INV-${o.date.slice(0, 4)}-${o.id.replace("AS-", "")}</td>
+            <td class="mono">${o.invoice || "—"}</td>
             <td><b>${o.product}</b></td>
             <td>${o.date}</td>
             <td>${AS.money(o.amount)}</td>
+            <td>${o.status === "paid" ? '<span class="pill ok">PAID</span>' : '<span class="pill warn">AWAITING</span>'}</td>
             <td style="text-align:right"><button class="btn btn-ghost btn-sm" data-receipt="${o.id}">View</button></td>
           </tr>`).join("")}</tbody>
       </table>
     </div>`;
   }
 
+  /* --------------------------------------------------------------- receipt */
+  function receipt(orderId) {
+    const o = state.orders.find((x) => x.id === orderId);
+    if (!o) { location.hash = "#invoices"; return; }
+    const lic = state.licences.find((l) => l.orderId === orderId) || null;
+    const u = state.user || {};
+    const paid = o.status === "paid";
+    const unit = lic ? Math.round((o.amount / (lic.days || 1)) * 100) / 100 : o.amount;
+    const vatRate = 0;
+    const vat = Math.round((o.amount * vatRate / 100) * 100) / 100;
+    const sub = Math.round((o.amount - vat) * 100) / 100;
+
+    title.textContent = "Receipt";
+    sub.textContent = paid ? "Paid — print or save as PDF." : "Awaiting payment.";
+
+    view.innerHTML = `
+      <div class="rcp">
+        <div class="rcp-top">
+          <div class="rcp-brand">
+            <img src="assets/logo.png" alt="">
+            <div>
+              <div class="rcp-name">Automation Studio</div>
+              <div class="rcp-meta">Dhaka, Bangladesh<br>${AS.WA_NUMBER} · automationstudio.online</div>
+            </div>
+          </div>
+          <div class="rcp-doc">
+            <div class="rcp-kind">Tax Invoice</div>
+            <div class="rcp-no">${o.invoice || "—"}</div>
+            <div class="rcp-date">Issued ${o.date}</div>
+            <div class="rcp-stamp ${paid ? "paid" : "unpaid"}">${paid ? "PAID" : "UNPAID"}</div>
+          </div>
+        </div>
+
+        <div class="rcp-bill">
+          <div class="rcp-label">Billed to</div>
+          <div class="rcp-who">${u.name || "—"}</div>
+          <div class="rcp-meta">${[u.phone, u.email].filter(Boolean).join(" · ") || "—"}</div>
+        </div>
+
+        <table class="rcp-table">
+          <thead><tr><th>Description</th><th class="r">Days</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>${o.product} licence</b><div class="rcp-sub">${lic ? lic.seats + " computer" + (lic.seats === 1 ? "" : "s") : "pending issue"}</div></td>
+              <td class="r">${lic ? lic.days : "—"}</td>
+              <td class="r">${AS.money(unit)}</td>
+              <td class="r">${AS.money(o.amount)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="rcp-totals">
+          <div><span>Subtotal (excl. VAT)</span><span>${AS.money(sub)}</span></div>
+          <div><span>VAT ${vatRate}%</span><span>${AS.money(vat)}</span></div>
+          <div class="rcp-grand"><span>Total</span><span>${AS.money(o.amount)}</span></div>
+        </div>
+
+        <div class="rcp-pay">
+          <div>
+            <div class="rcp-label">Paid via</div>
+            <div class="rcp-payname">${paid ? o.method : "—"}</div>
+          </div>
+        </div>
+
+        <div class="rcp-key">
+          <div class="rcp-label">Licence key</div>
+          <div class="rcp-keyval">${lic ? lic.key : "Issued after payment"}</div>
+          ${lic ? `<div class="rcp-meta">Expires ${lic.expires} · ${lic.seats} computer${lic.seats === 1 ? "" : "s"}</div>` : ""}
+        </div>
+
+        <div class="rcp-foot">
+          <div class="rcp-terms">${paid ? "Paid on " + o.date + ". " : "Payment pending. "}
+            This licence is non-transferable and is locked to the registered computer once it is activated.</div>
+          <div class="rcp-sign"><div class="rcp-line"></div>Authorised signature</div>
+        </div>
+      </div>
+
+      <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+        ${paid ? '<button class="btn btn-primary" onclick="window.print()">Print / save PDF</button>' :
+          `<a class="btn btn-primary" href="https://wa.me/88017886609972?text=${encodeURIComponent("Hi, I want to complete payment for " + (o.invoice || o.id))}" target="_blank" rel="noopener">Complete on WhatsApp</a>`}
+        <a class="btn btn-ghost" href="#invoices">Back to invoices</a>
+      </div>`;
+  }
+
   function renderSupport() {
     return `
-      <div class="panel">
+      <div class="panel" style="margin-top:0">
         <div class="panel-h"><h3>Talk to us</h3></div>
         <div class="panel-b" style="display:grid;gap:10px">
-          <a class="lic" href="https://wa.me/8801410014442" target="_blank" rel="noopener" style="text-decoration:none">
-            <div class="h"><div><h4>WhatsApp</h4><div class="meta">+880 1410 014442 · fastest</div></div><span class="pill ok">ONLINE</span></div>
-          </a>
-          <a class="lic" href="mailto:developerx444@gmail.com" style="text-decoration:none">
-            <div class="h"><div><h4>Email</h4><div class="meta">developerx444@gmail.com</div></div><span class="pill ok">REPLIES</span></div>
+          <a class="lic" href="https://wa.me/88017886609972" target="_blank" rel="noopener" style="text-decoration:none">
+            <div class="h"><div><h4>WhatsApp</h4><div class="meta">${AS.WA_NUMBER} · fastest</div></div><span class="pill ok">ONLINE</span></div>
           </a>
           <div class="lic">
             <div class="h"><div><h4>Replace a computer</h4><div class="meta">Release the seat, then activate on the new PC</div></div></div>
             <p style="margin:0;color:var(--dim);font-size:13px">Open <b>My licences</b>, press the PCs button, and release the machine you no longer use. The key then activates elsewhere.</p>
+          </div>
+          <div class="lic">
+            <div class="h"><div><h4>Payments</h4><div class="meta">bKash · Nagad · WhatsApp</div></div></div>
+            <p style="margin:0;color:var(--dim);font-size:13px">Every order carries an invoice number. Quote it on WhatsApp and we can find the payment instantly.</p>
           </div>
         </div>
       </div>`;
@@ -179,60 +347,17 @@
   function renderSettings() {
     const u = state.user || {};
     return `
-      <div class="panel">
+      <div class="panel" style="margin-top:0">
         <div class="panel-h"><h3>Account</h3></div>
         <div class="panel-b" style="max-width:520px">
-          <div class="field"><label>Name</label><input id="sName" value="${u.name || ""}"></div>
-          <div class="field"><label>Email</label><input id="sMail" value="${u.email || ""}"></div>
-          <div class="field"><label>Phone</label><input id="sPhone" value="${u.phone || ""}"></div>
+          <div class="field"><label>Name <span style="color:var(--accent)">*</span></label><input id="sName" value="${u.name || ""}"></div>
+          <div class="field"><label>Phone <span style="color:var(--accent)">*</span></label><input id="sPhone" value="${u.phone || ""}" inputmode="tel"></div>
+          <div class="field"><label>Email <span style="color:var(--accent)">*</span></label><input id="sMail" value="${u.email || ""}" type="email"></div>
           <button class="btn btn-primary" id="sSave">Save changes</button>
           <p style="font-size:11.5px;color:var(--dim-2);margin:14px 0 0">
-            Demo account: details stay in this browser. With the backend live, this writes to your customer record.
+            Demo account: details stay in this browser. With the backend live this writes to your customer record.
           </p>
         </div>
-      </div>`;
-  }
-
-  /* ------------------------------------------------------------- invoice -- */
-  function invoice(orderId) {
-    const o = state.orders.find((x) => x.id === orderId);
-    if (!o) return;
-    const lic = state.licences.find((l) => l.orderId === orderId);
-    const u = state.user || {};
-    title.textContent = "Invoice " + o.id;
-    sub.textContent = "Printable receipt";
-    view.innerHTML = `
-      <div class="invoice">
-        <div class="ih">
-          <div>
-            <h3>Automation Studio</h3>
-            <div class="inv-no">Dhaka, Bangladesh · developerx444@gmail.com</div>
-          </div>
-          <div style="text-align:right">
-            <div class="inv-no">INVOICE</div>
-            <div style="font-family:var(--mono);font-size:13px">INV-${o.date.slice(0, 4)}-${o.id.replace("AS-", "")}</div>
-            <div class="inv-no" style="margin-top:4px">${o.date}</div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--dim)">
-          <div><div style="color:var(--dim-2);font-size:10.5px;font-family:var(--mono);letter-spacing:.14em">BILLED TO</div>
-            <div style="color:var(--text);margin-top:4px"><b>${u.name || "—"}</b><br>${u.email || ""}<br>${u.phone || ""}</div></div>
-          <div style="text-align:right"><div style="color:var(--dim-2);font-size:10.5px;font-family:var(--mono);letter-spacing:.14em">PAID VIA</div>
-            <div style="color:var(--text);margin-top:4px">${o.method}</div></div>
-        </div>
-        <table>
-          <tr><td>${o.product}${lic ? ` · ${lic.days} days` : ""}</td><td>${AS.money(o.amount)}</td></tr>
-          ${lic ? `<tr><td style="color:var(--dim-2);font-size:12px">Licence key</td><td style="font-family:var(--mono);font-size:12px">${lic.key}</td></tr>` : ""}
-          ${lic ? `<tr><td style="color:var(--dim-2);font-size:12px">Expires</td><td style="font-size:13px">${lic.expires}</td></tr>` : ""}
-          <tr><td class="tot" style="border-top:1px solid var(--line)">Total paid</td><td class="tot" style="border-top:1px solid var(--line)">${AS.money(o.amount)}</td></tr>
-        </table>
-        <p style="font-size:11.5px;color:var(--dim-2);margin:18px 0 0">
-          Product names belong to their owners. Licence terms were confirmed before payment.
-        </p>
-      </div>
-      <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
-        <button class="btn btn-primary" onclick="window.print()">Print / save PDF</button>
-        <a class="btn btn-ghost" href="#invoices">Back to invoices</a>
       </div>`;
   }
 
@@ -242,20 +367,26 @@
     title.textContent = t;
     sub.textContent = s;
     document.querySelectorAll(".side a[data-p]").forEach((a) => a.classList.toggle("on", a.dataset.p === panel));
+    const badge = document.getElementById("cartBadge");
+    if (badge) badge.hidden = !AS.cartProduct();
 
     if (panel === "overview") view.innerHTML = renderOverview();
     else if (panel === "licences") view.innerHTML = renderLicences();
+    else if (panel === "catalog") view.innerHTML = renderCatalog();
+    else if (panel === "checkout") view.innerHTML = renderCheckout();
     else if (panel === "orders") view.innerHTML = renderOrders();
     else if (panel === "invoices") view.innerHTML = renderInvoices();
     else if (panel === "support") view.innerHTML = renderSupport();
     else if (panel === "settings") view.innerHTML = renderSettings();
+    else if (panel === "receipt") { receipt(arg); return; }
+    else view.innerHTML = renderOverview();
   }
 
   function showToast(msg) {
     toast.textContent = msg;
     toast.classList.add("on");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toast.classList.remove("on"), 1900);
+    showToast._t = setTimeout(() => toast.classList.remove("on"), 2200);
   }
 
   /* --------------------------------------------------------------- events */
@@ -266,8 +397,18 @@
       catch { showToast("Select the key and copy it manually"); }
       return;
     }
+
     const rec = e.target.closest("[data-receipt]");
-    if (rec) { invoice(rec.dataset.receipt); return; }
+    if (rec) { location.hash = "#receipt/" + rec.dataset.receipt; return; }
+
+    const add = e.target.closest("[data-add]");
+    if (add) {
+      AS.addToCart(add.dataset.add);
+      state = AS.load();
+      location.hash = "#checkout";
+      showToast("Added to cart");
+      return;
+    }
 
     const dev = e.target.closest("[data-dev]");
     if (dev) {
@@ -284,9 +425,34 @@
       return;
     }
 
+    const payBtn = e.target.closest("#payBtn");
+    if (payBtn) {
+      const method = (document.querySelector('input[name="pm"]:checked') || {}).value || "bKash";
+      const p = AS.cartProduct();
+      if (!p) return;
+      const { order, lic } = AS.pay(method);
+      state = AS.load();
+      if (method === "WhatsApp") {
+        const msg = `Hi! I want to pay for ${p.name} (${order.invoice}) — ${AS.money(p.price)}. Account: ${state.user.name}, ${state.user.phone}`;
+        window.open(AS.waLink(msg), "_blank", "noopener");
+        location.hash = "#receipt/" + order.id;
+        showToast("Order saved — finish payment on WhatsApp");
+      } else {
+        location.hash = "#receipt/" + order.id;
+        showToast("Payment confirmed");
+      }
+      if (lic) setTimeout(() => {}, 0);
+      return;
+    }
+
     const save = e.target.closest("#sSave");
     if (save) {
-      state.user = { ...state.user, name: document.getElementById("sName").value, phone: document.getElementById("sPhone").value };
+      state.user = {
+        ...state.user,
+        name: document.getElementById("sName").value,
+        phone: document.getElementById("sPhone").value,
+        email: document.getElementById("sMail").value
+      };
       AS.save(state); showToast("Saved"); render();
       return;
     }
@@ -294,7 +460,7 @@
     const nav = e.target.closest(".side a[data-p]");
     if (nav) {
       e.preventDefault();
-      panel = nav.dataset.p;
+      panel = nav.dataset.p; arg = "";
       history.replaceState(null, "", "#" + panel);
       render();
       return;
@@ -307,8 +473,9 @@
   };
 
   addEventListener("hashchange", () => {
-    panel = (location.hash || "#overview").slice(1);
-    if (state.user && !document.getElementById("view").innerHTML.includes("invoice")) render();
+    const r = route();
+    panel = r.panel; arg = r.arg;
+    if (state.user) { state = AS.load(); render(); }
   });
 
   /* ----------------------------------------------------------------- boot */
@@ -317,16 +484,18 @@
     const who = document.getElementById("whoName");
     const mail = document.getElementById("whoMail");
     if (who) who.textContent = (state.user && state.user.name) || "Guest";
-    if (mail) mail.textContent = (state.user && state.user.email) || "";
+    if (mail) mail.textContent = (state.user && state.user.phone) || "";
 
     if (!state.user) { showGate(); return; }
     gate.hidden = true;
     app.hidden = false;
-    panel = (location.hash || "#overview").slice(1);
+
+    const r = route();
+    panel = r.panel; arg = r.arg;
     render();
 
     if (new URLSearchParams(location.search).get("welcome")) {
-      showToast("Payment confirmed — licence added");
+      showToast("Account created — licence is in your cart");
       history.replaceState(null, "", "app.html#" + panel);
     }
   }

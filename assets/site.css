@@ -573,3 +573,68 @@ section[id]{scroll-margin-top:86px}
 /* the dark mockups keep light text in both themes */
 .mock .mrow b{color:#E9EDF9}
 .mock .mrow span{color:#8F99BA}
+
+/* ---------------------------------------------------------- payment options -- */
+.payopt{
+  display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);cursor:pointer;
+  transition:border-color .18s, background .18s;
+}
+.payopt input{margin:2px 0 0;accent-color:var(--accent);flex:0 0 auto}
+.payopt b{display:block;font-size:14px;font-weight:600}
+.payopt i{font-style:normal;font-size:12px;color:var(--dim)}
+.payopt:hover{border-color:var(--line-2)}
+.payopt:has(input:checked){border-color:rgba(232,93,18,.55);background:var(--code-bg)}
+.side a .cartdot{
+  margin-left:auto;min-width:18px;height:18px;border-radius:9px;background:var(--accent);
+  color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px;
+}
+
+/* ------------------------------------------------------------------ receipt -- */
+.rcp{
+  max-width:720px;margin:0 auto;background:#fff;color:#101828;
+  border:1px solid #E4E7EC;border-radius:10px;padding:34px;
+  box-shadow:0 20px 50px -35px rgba(16,24,60,.55);font-size:13.5px;
+}
+.rcp-top{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #101828;padding-bottom:16px}
+.rcp-brand{display:flex;gap:12px;align-items:center}
+.rcp-brand img{width:44px;height:44px;object-fit:contain}
+.rcp-name{font-weight:700;font-size:16px;letter-spacing:-.2px}
+.rcp-meta{color:#667085;font-size:11.5px;line-height:1.55}
+.rcp-doc{text-align:right;flex:0 0 auto}
+.rcp-kind{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#667085}
+.rcp-no{font-family:var(--mono);font-size:14px;font-weight:600;margin-top:2px}
+.rcp-date{font-size:11.5px;color:#667085;margin-top:2px}
+.rcp-stamp{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:1.2px;border:1.5px solid currentColor}
+.rcp-stamp.paid{color:#0E9F72}
+.rcp-stamp.unpaid{color:#C2410C}
+.rcp-bill{margin:18px 0;padding:12px 14px;background:#F8FAFC;border:1px solid #EAECF0;border-radius:8px}
+.rcp-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#667085}
+.rcp-who{font-weight:600;margin-top:3px;font-size:14.5px}
+.rcp-table{width:100%;border-collapse:collapse;margin-top:8px}
+.rcp-table th{text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#667085;padding:8px 0;border-bottom:1px solid #EAECF0;font-weight:500}
+.rcp-table td{padding:12px 0;border-bottom:1px solid #F2F4F7;vertical-align:top;color:#101828}
+.rcp-table .r{text-align:right}
+.rcp-sub{font-size:11.5px;color:#667085;margin-top:2px}
+.rcp-totals{display:grid;gap:6px;justify-content:end;margin:14px 0 4px}
+.rcp-totals>div{display:flex;gap:40px;justify-content:space-between;min-width:280px;color:#475467;font-size:12.5px}
+.rcp-grand{border-top:1px solid #EAECF0;padding-top:8px;color:#101828;font-weight:700;font-size:15px}
+.rcp-pay{display:flex;justify-content:flex-end;margin-top:10px}
+.rcp-payname{font-weight:600;margin-top:2px}
+.rcp-key{margin-top:18px;border:1px dashed #F2A172;background:#FFF6F0;border-radius:8px;padding:12px 14px}
+.rcp-keyval{font-family:var(--mono);font-size:13px;letter-spacing:.04em;margin-top:4px;color:#8B3A08;word-break:break-all}
+.rcp-foot{margin-top:24px;display:flex;justify-content:space-between;gap:20px;align-items:flex-end;border-top:1px solid #EAECF0;padding-top:14px}
+.rcp-terms{font-size:11px;color:#667085;max-width:430px;line-height:1.65}
+.rcp-sign{text-align:center;font-size:10px;color:#667085;flex:0 0 auto}
+.rcp-line{width:150px;border-top:1px solid #98A2B3;margin-bottom:5px}
+
+@media (max-width:640px){
+  .rcp{padding:20px;border-radius:8px}
+  .rcp-top{flex-direction:column;gap:12px}
+  .rcp-doc{text-align:left}
+  .rcp-foot{flex-direction:column;align-items:flex-start}
+  .rcp-totals>div{min-width:0;width:100%}
+}
+@media print{
+  .rcp{box-shadow:none;border:0;padding:0;max-width:none}
+}

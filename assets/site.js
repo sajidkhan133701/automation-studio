@@ -1,92 +1,72 @@
 /* ==========================================================================
    Automation Studio — storefront
-   Demo checkout: creates the account, the order and the licence in
-   localStorage so the dashboard is fully clickable. Swap `AS.store` for the
-   real API calls when the backend is live (contract in the README).
+   Flow: pick a product → create account (name, phone, email) → the item is in
+   the cart → payment happens inside the dashboard → receipt.
+   Demo store in localStorage; see README for the API contract.
    ========================================================================== */
 
 document.documentElement.classList.add("js");
 
 const AS = (() => {
   const KEY = "as_state_v1";
+  const WA_NUMBER = "017886609972";
+  const WA_LINK = "https://wa.me/88017886609972";
 
   const products = [
     {
       id: "zai", name: "Z AI Unlimited", cat: "ai", tag: "AI Tools",
       price: 300, days: 30, seats: 1, delivery: "Personal login",
       desc: "Unlimited Z AI account access with the GLM 5.3 model.",
-      includes: [
-        "Personal account credentials",
-        "GLM 5.3 model access",
-        "30 days from activation",
-        "Replacement if access drops"
-      ]
+      includes: ["Personal account credentials", "GLM 5.3 model access", "30 days from activation", "Replacement if access drops"]
     },
     {
       id: "accio", name: "Accio AI Unlimited", cat: "ai", tag: "AI Tools",
       price: 500, days: 30, seats: 1, delivery: "Personal login",
       desc: "Accio AI access with GPT, Claude and the other large models.",
-      includes: [
-        "Personal account credentials",
-        "GPT, Claude and other models",
-        "30 days from activation",
-        "Setup help on WhatsApp"
-      ]
+      includes: ["Personal account credentials", "GPT, Claude and other models", "30 days from activation", "Setup help on WhatsApp"]
     },
     {
       id: "clickup", name: "ClickUp Unlimited", cat: "productivity", tag: "Productivity",
       price: 300, days: 30, seats: 1, delivery: "Workspace invite",
       desc: "An unlimited ClickUp workspace for planning, docs and delivery.",
-      includes: [
-        "Workspace invite by email",
-        "Unlimited spaces and lists",
-        "30 days from activation",
-        "Owner stays with you"
-      ]
+      includes: ["Workspace invite by email", "Unlimited spaces and lists", "30 days from activation", "Owner stays with you"]
     },
     {
       id: "minimax", name: "Minimax API", cat: "developer", tag: "Developer",
       price: 300, days: 30, seats: 1, delivery: "API key",
       desc: "Unlimited API tokens for builders, delivered through the Mistral API script.",
-      includes: [
-        "API key issued to your account",
-        "Usage guide and example script",
-        "30 days from activation",
-        "Rotate the key yourself"
-      ]
+      includes: ["API key issued to your account", "Usage guide and example script", "30 days from activation", "Rotate the key yourself"]
     },
     {
       id: "devin", name: "Devin AI", cat: "developer", tag: "Developer",
       price: 300, days: 30, seats: 1, delivery: "Account access",
       desc: "AI developer tooling for scoped engineering tasks.",
-      includes: [
-        "Account access details",
-        "Scope agreed before delivery",
-        "30 days from activation",
-        "Support during the term"
-      ]
+      includes: ["Account access details", "Scope agreed before delivery", "30 days from activation", "Support during the term"]
     }
   ];
 
   /* ---------------------------------------------------------------- store */
-  const blank = { user: null, licences: [], orders: [] };
+  const blank = { user: null, licences: [], orders: [], cart: [] };
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return { ...blank };
       const s = JSON.parse(raw);
-      return { user: s.user || null, licences: s.licences || [], orders: s.orders || [] };
+      return {
+        user: s.user || null,
+        licences: s.licences || [],
+        orders: s.orders || [],
+        cart: s.cart || []
+      };
     } catch { return { ...blank }; }
   }
   function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
 
   const money = (n) => "৳" + Number(n || 0).toLocaleString("en-US");
   const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const stamp = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-  function stamp(d = new Date()) {
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
   function addDays(d, n) {
     const x = new Date(d);
     x.setDate(x.getDate() + n);
@@ -111,32 +91,22 @@ const AS = (() => {
     return `${prefix}-${group(5)}-${group(5)}-${group(8)}`;
   }
 
-  function orderId() {
-    const n = Math.floor(1000 + Math.random() * 9000);
-    return "AS-" + n;
-  }
+  const nextSeq = (s) => (s.orders.reduce((a, o) => Math.max(a, Number(o.seq || 0)), 0) || 0) + 1;
+  const invoiceNo = (year, n) => `INV-${year}-${String(n).padStart(5, "0")}`;
 
-  function checkout(productId, form) {
-    const p = products.find((x) => x.id === productId);
-    if (!p) throw new Error("Unknown product");
+  /* ------------------------------------------------------------- account */
+  function createAccount(form) {
     const s = load();
     if (!s.user) {
-      s.user = { name: form.name, email: form.email.toLowerCase(), phone: form.phone, joined: stamp() };
+      s.user = {
+        name: String(form.name).trim(),
+        email: String(form.email).trim().toLowerCase(),
+        phone: String(form.phone).trim(),
+        joined: stamp()
+      };
+      save(s);
     }
-    const now = new Date();
-    const order = {
-      id: orderId(), product: p.name, productId: p.id, amount: p.price,
-      date: stamp(now), status: "paid", method: form.method || "bKash"
-    };
-    const lic = {
-      key: makeKey(p), product: p.name, productId: p.id, seats: p.seats,
-      started: stamp(now), expires: stamp(addDays(now, p.days)), days: p.days,
-      status: "active", orderId: order.id, devices: []
-    };
-    s.orders.unshift(order);
-    s.licences.unshift(lic);
-    save(s);
-    return { order, lic };
+    return s.user;
   }
 
   function signIn(email) {
@@ -148,7 +118,66 @@ const AS = (() => {
     return s.user;
   }
 
-  return { products, load, save, checkout, signIn, money, daysLeft, stamp, makeKey, group, orderId };
+  /* ----------------------------------------------------------------- cart */
+  function addToCart(id) {
+    const p = products.find((x) => x.id === id);
+    if (!p) return null;
+    const s = load();
+    s.cart = [id];          // one product per order, like a licence sale
+    save(s);
+    return p;
+  }
+  function cartProduct() {
+    const s = load();
+    return products.find((x) => x.id === s.cart[0]) || null;
+  }
+  function clearCart() {
+    const s = load();
+    s.cart = [];
+    save(s);
+  }
+
+  /* --------------------------------------------------------------- payment */
+  function pay(method) {
+    const p = cartProduct();
+    if (!p) throw new Error("Cart is empty");
+    const s = load();
+    const now = new Date();
+    const n = nextSeq(s);
+    const pending = method === "WhatsApp";
+
+    const order = {
+      id: "AS-" + String(1000 + n),
+      seq: n,
+      invoice: invoiceNo(now.getFullYear(), n),
+      product: p.name, productId: p.id, amount: p.price,
+      date: stamp(now), status: pending ? "pending" : "paid", method
+    };
+    s.orders.unshift(order);
+
+    let lic = null;
+    if (!pending) {
+      lic = {
+        key: makeKey(p), product: p.name, productId: p.id, seats: p.seats,
+        started: stamp(now), expires: stamp(addDays(now, p.days)), days: p.days,
+        status: "active", orderId: order.id, devices: [], price: p.price
+      };
+      s.licences.unshift(lic);
+    }
+    s.cart = [];
+    save(s);
+    return { order, lic };
+  }
+
+  function waLink(text) {
+    return WA_LINK + "?text=" + encodeURIComponent(text);
+  }
+
+  return {
+    products, load, save, createAccount, signIn, addToCart, cartProduct, clearCart,
+    pay, money, daysLeft, stamp, makeKey, group, waLink,
+    WA_NUMBER, WA_LINK
+  };
 })();
 
 /* ---------------------------------------------------------------- landing */
@@ -184,13 +213,12 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const f = b.dataset.f;
       document.querySelectorAll("#grid .pcard").forEach((el) => {
-        const show = f === "all" || el.dataset.cat === f;
-        el.style.display = show ? "" : "none";
+        el.style.display = (f === "all" || el.dataset.cat === f) ? "" : "none";
       });
     });
   }
 
-  /* cartesian glow on product cards */
+  /* glow on product cards */
   document.addEventListener("pointermove", (e) => {
     const c = e.target.closest(".pcard");
     if (!c) return;
@@ -199,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     c.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
   });
 
-  /* hero key: type it out once */
+  /* hero key types itself out */
   const hk = document.getElementById("heroKey");
   if (hk) {
     const key = "NEWCAT-" + AS.group(5) + "-" + AS.group(5) + "-" + AS.group(8);
@@ -214,7 +242,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el) el.textContent = AS.stamp(exp);
   }
 
-  /* header + reveal + year */
   const head = document.getElementById("head");
   const onScroll = () => head && head.classList.toggle("scrolled", window.scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
@@ -257,7 +284,6 @@ function observe() {
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.04 });
   els.forEach((el) => io.observe(el));
-  // safety net: nothing may stay invisible
   setTimeout(() => els.forEach((el) => el.classList.add("in")), 2500);
 }
 
@@ -279,10 +305,9 @@ function wireModal() {
   document.addEventListener("click", (e) => {
     const buy = e.target.closest("[data-buy]");
     const det = e.target.closest("[data-details]");
-    const closer = e.target.closest("[data-close]");
-    if (closer) { close(); return; }
-    if (buy) return openCheckout(buy.dataset.buy, md, ov);
-    if (det) return openDetails(det.dataset.details, md, ov);
+    if (e.target.closest("[data-close]")) { close(); return; }
+    if (buy) return startBuy(buy.dataset.buy);
+    if (det) return openDetails(det.dataset.details);
   });
 
   function shell(inner) {
@@ -297,7 +322,7 @@ function wireModal() {
     if (first) setTimeout(() => first.focus(), 40);
   }
 
-  function openDetails(id, md, ov) {
+  function openDetails(id) {
     const p = AS.products.find((x) => x.id === id);
     if (!p) return;
     shell(`
@@ -319,60 +344,50 @@ function wireModal() {
       <div style="margin-top:18px"><button class="btn btn-primary btn-block" data-buy="${p.id}">Buy now — ${AS.money(p.price)}</button></div>`);
   }
 
-  function openCheckout(id, md, ov) {
+  /* Buy now: no payment here. Account first, then the item waits in the cart. */
+  function startBuy(id) {
     const p = AS.products.find((x) => x.id === id);
     if (!p) return;
     const s = AS.load();
-    const logged = !!s.user;
+
+    if (s.user) {
+      AS.addToCart(p.id);
+      location.href = "app.html#checkout";
+      return;
+    }
 
     shell(`
-      <h3>${logged ? "Confirm your order" : "Create your account"}</h3>
-      <p class="sub">${logged ? "The licence lands in your dashboard right after payment." : "One account keeps your keys, orders and receipts together."}</p>
+      <h3>Create your account</h3>
+      <p class="sub">${p.name} goes straight to your cart. You choose how to pay on the next screen.</p>
       <div class="summary">
-        <div class="r"><span>${p.name}</span><b>${p.days} days</b></div>
-        <div class="r"><span>Delivery</span><b>${p.delivery}</b></div>
-        <div class="r total"><span>Total</span><b>${AS.money(p.price)}</b></div>
+        <div class="r"><span>${p.name}</span><b>${AS.money(p.price)}</b></div>
+        <div class="r"><span>Duration</span><b>${p.days} days</b></div>
       </div>
-      ${logged
-        ? `<div class="field"><label>Paying with</label>
-             <select id="mth"><option>bKash</option><option>Nagad</option></select></div>
-           <p style="font-size:12px;color:var(--dim-2);margin:0 0 14px">Demo mode: payment is simulated. In production this opens the gateway and the key is issued on the callback.</p>`
-        : `<div class="field"><label>Full name</label><input id="nm" placeholder="Rakib Hasan" autocomplete="name"></div>
-           <div class="field"><label>Email</label><input id="em" type="email" placeholder="you@example.com" autocomplete="email"></div>
-           <div class="field"><label>Phone</label><input id="ph" placeholder="01XXXXXXXXX" inputmode="tel"></div>
-           <div class="field"><label>Password</label><input id="pw" type="password" placeholder="At least 8 characters" autocomplete="new-password"></div>
-           <div class="field"><label>Paying with</label><select id="mth"><option>bKash</option><option>Nagad</option></select></div>`}
-      <button class="btn btn-primary btn-block" id="pay">${logged ? "Pay " + AS.money(p.price) : "Create account & pay " + AS.money(p.price)}</button>
+      <div class="field"><label>Full name <span style="color:var(--accent)">*</span></label><input id="nm" placeholder="Rakib Hasan" autocomplete="name"></div>
+      <div class="field"><label>Phone <span style="color:var(--accent)">*</span></label><input id="ph" placeholder="01XXXXXXXXX" inputmode="tel" autocomplete="tel"></div>
+      <div class="field"><label>Email <span style="color:var(--accent)">*</span></label><input id="em" type="email" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="field"><label>Password</label><input id="pw" type="password" placeholder="At least 8 characters" autocomplete="new-password"></div>
+      <button class="btn btn-primary btn-block" id="go">Create account &amp; continue</button>
       <p style="font-size:11px;color:var(--dim-2);margin:12px 0 0;text-align:center">
-        By continuing you agree to the terms. No auto-charge, ever.
+        No payment on this step. Next screen: bKash, Nagad or WhatsApp.
       </p>`);
 
-    md.querySelector("#pay").addEventListener("click", () => {
-      const err = (m) => { md.querySelector("#pay").textContent = m; };
-      let form = { method: md.querySelector("#mth")?.value || "bKash" };
-      if (!logged) {
-        const name = md.querySelector("#nm").value.trim();
-        const email = md.querySelector("#em").value.trim();
-        const phone = md.querySelector("#ph").value.trim();
-        const pw = md.querySelector("#pw").value;
-        if (name.length < 2) return err("Enter your name");
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("Enter a valid email");
-        if (phone.replace(/\D/g, "").length < 10) return err("Enter a valid phone");
-        if (pw.length < 8) return err("Password needs 8+ characters");
-        form = { ...form, name, email, phone };
-      }
-      const { lic } = AS.checkout(p.id, form);
-      md.innerHTML = `
-        <div style="text-align:center;padding:8px 0 4px">
-          <div style="width:46px;height:46px;border-radius:50%;background:rgba(55,211,155,.12);border:1px solid rgba(55,211,155,.35);display:grid;place-items:center;margin:0 auto 12px;color:var(--ok)">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-          </div>
-          <h3 style="margin:0">Payment confirmed</h3>
-          <p class="sub">${p.name} is now in your dashboard.</p>
-        </div>
-        <div class="keybox"><span class="k">${lic.key}</span></div>
-        <button class="btn btn-primary btn-block" style="margin-top:12px" id="goDash">Open dashboard</button>`;
-      md.querySelector("#goDash").onclick = () => { location.href = "app.html?welcome=1"; };
+    const btn = md.querySelector("#go");
+    btn.addEventListener("click", () => {
+      const name = md.querySelector("#nm").value.trim();
+      const phone = md.querySelector("#ph").value.replace(/[^\d+]/g, "");
+      const email = md.querySelector("#em").value.trim();
+      const pw = md.querySelector("#pw").value;
+      const fail = (m) => { btn.textContent = m; };
+
+      if (name.length < 2) return fail("Enter your full name");
+      if (phone.replace(/\D/g, "").length < 10) return fail("Enter a valid phone number");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Enter a valid email");
+      if (pw.length < 8) return fail("Password needs 8+ characters");
+
+      AS.createAccount({ name, phone, email });
+      AS.addToCart(p.id);
+      location.href = "app.html#checkout";
     });
   }
 }

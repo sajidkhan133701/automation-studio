@@ -63,29 +63,45 @@ Every price is the real one from the current store (৳300–৳500, 30 days).
 
 ---
 
-## 3. Purchase flow
+## 3. Purchase flow (v2)
+
+Account creation and payment are two separate steps, and the whole sale happens inside the dashboard.
 
 ```
-catalog ──Buy now──▶ checkout modal ──▶ account created ──▶ success (key shown) ──▶ dashboard
-                        │
-                        ├─ not signed in → name, email, phone, password
-                        └─ signed in     → confirm + payment method
+catalog card ──Buy now──▶ create account (name*, phone*, email*, password)
+                              │
+                              ▼
+                     item is in the cart  ──▶  #checkout inside the dashboard
+                                                   │
+                                    ┌──────────────┼───────────────┐
+                                 bKash           Nagad           WhatsApp
+                                    │              │                │
+                              paid + key      paid + key      pending order,
+                                                              chat opens with
+                                                              invoice + amount
+                                                   │
+                                                   ▼
+                                        receipt (licence-server format)
 ```
 
-- **Details** opens the same modal in read-only mode: delivery, duration, seats, price, what's included, terms.
-- **Checkout** shows a two-line summary before any field, so the price is never a surprise.
-- On success the key is displayed immediately with an "Open dashboard" button — the reward for paying is the
-  key, not an email that may never arrive.
-- The modal is a real dialog: `role="dialog"`, `aria-modal`, labelled by its heading, focus moved inside,
-  Esc closes, click-outside closes.
+- **Buy now never takes money.** It creates the account (or skips it when signed in), puts the single product
+  in the cart and lands on `#checkout`.
+- **Name, phone and email are mandatory** — validated in the browser and again on the server when live.
+  Password is 8+ characters.
+- **Everything else is inside the dashboard.** "Buy" in the sidebar opens the catalog; adding a product goes
+  straight to checkout with no page reload (verified: one document load, badge updates).
+- **Three payment options**: bKash, Nagad, WhatsApp (arrange the payment with 017886609972 — the chat opens
+  pre-filled with the invoice number and amount). bKash/Nagad are simulated in demo mode; WhatsApp creates a
+  real *pending* order and sends the customer to the chat.
+- **Receipt is the licence-server receipt**: brand block, `Tax Invoice`, `INV-2026-000NN`, issued date,
+  PAID/UNPAID stamp, billed-to (name · phone · email), description/days/rate/amount, subtotal + VAT + total,
+  paid-via, licence key box, terms and signature line. Unpaid receipts show "Issued after payment" and a
+  **Complete on WhatsApp** action instead of Print.
 
 ### What is demo today
 
-`assets/site.js` writes the account, order and licence into `localStorage` (`as_state_v1`) and generates a key
-with the same `PREFIX-5-5-8` shape as the real server. That makes the whole flow clickable without a backend.
-**It is not a licence.** Nothing here can activate software.
-
----
+`assets/site.js` writes account, cart, orders and licences into `localStorage` (`as_state_v1`). Keys use the same
+`PREFIX-5-5-8` shape as the real server but **activate nothing**. Invoice numbers are sequential per browser.
 
 ## 4. Going live — the API contract
 
