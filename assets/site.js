@@ -138,20 +138,22 @@ const AS = (() => {
   }
 
   /* --------------------------------------------------------------- payment */
-  function pay(method) {
+  function pay(method, opts) {
+    opts = opts || {};
     const p = cartProduct();
     if (!p) throw new Error("Cart is empty");
     const s = load();
     const now = new Date();
     const n = nextSeq(s);
-    const pending = method === "WhatsApp";
+    const pending = !opts.verifyNow;
 
     const order = {
       id: "AS-" + String(1000 + n),
       seq: n,
       invoice: invoiceNo(now.getFullYear(), n),
       product: p.name, productId: p.id, amount: p.price,
-      date: stamp(now), status: pending ? "pending" : "paid", method
+      date: stamp(now), status: pending ? "pending" : "paid", method,
+      trx: String(opts.trxId || "")
     };
     s.orders.unshift(order);
 

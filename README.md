@@ -98,6 +98,24 @@ catalog card ──Buy now──▶ create account (name*, phone*, email*, passw
   paid-via, licence key box, terms and signature line. Unpaid receipts show "Issued after payment" and a
   **Complete on WhatsApp** action instead of Print.
 
+### Payment collection (added 2 Dec)
+
+Modelled on the seller's earlier Daraz-clone checkout, which used manual bKash/Nagad with a transaction ID:
+
+- **bKash / Nagad** — the checkout shows *Send exactly ৳X* → *To (Send Money) 017886609972* with a Copy button,
+  then requires a **Transaction ID**. Submitting creates a **pending** order (no licence yet) and a receipt
+  stamped `PENDING` with the TrxID printed on it.
+- **WhatsApp** — no TrxID; opens a chat pre-filled with product, amount and invoice number.
+- The pending receipt's primary action is **Send proof on WhatsApp**, pre-filled as
+  `Payment proof for INV-2026-00001 — TrxID 9F2K7LQ1XZ — ৳500`, so the seller can verify in the bKash app and
+  issue the key from the licence panel.
+- A demo shortcut that issues the key without verification is **hidden** and only appears with `?demo=1` on the
+  URL. Remove it before launch.
+
+Automated gateways are **not** wired: the old repo's bKash integration was a stub (`status: "structure-ready"`)
+and its SSLCommerz code only created a session (no success/fail callback, no order confirmation). Going live
+with a gateway needs the customer backend plus merchant credentials — see §4.
+
 ### What is demo today
 
 `assets/site.js` writes account, cart, orders and licences into `localStorage` (`as_state_v1`). Keys use the same

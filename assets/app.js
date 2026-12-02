@@ -183,6 +183,7 @@
         Your cart is empty. <a href="#catalog" style="color:var(--accent)">Pick a product</a>.
       </div></div>`;
     }
+    const demoOn = new URLSearchParams(location.search).get("demo") === "1";
     return `
       <div class="cols" style="align-items:start">
         <div class="panel" style="margin-top:0">
@@ -202,16 +203,35 @@
           <div class="panel-h"><h3>How you pay</h3></div>
           <div class="panel-b" style="display:grid;gap:10px">
             <label class="payopt"><input type="radio" name="pm" value="bKash" checked>
-              <span><b>bKash</b><i>Send money, then confirm here</i></span></label>
+              <span><b>bKash</b><i>Send money, then enter the transaction ID</i></span></label>
             <label class="payopt"><input type="radio" name="pm" value="Nagad">
-              <span><b>Nagad</b><i>Same flow, Nagad wallet</i></span></label>
+              <span><b>Nagad</b><i>Same steps, Nagad wallet</i></span></label>
             <label class="payopt"><input type="radio" name="pm" value="WhatsApp">
-              <span><b>WhatsApp</b><i>Arrange payment with us on ${AS.WA_NUMBER}</i></span></label>
+              <span><b>WhatsApp</b><i>Arrange it with us on ${AS.WA_NUMBER}</i></span></label>
 
-            <button class="btn btn-primary btn-block" id="payBtn">Pay ${AS.money(p.price)}</button>
+            <div class="paybox" id="paybox">
+              <div class="pb-row"><span>Send exactly</span><b>${AS.money(p.price)}</b></div>
+              <div class="pb-row"><span>To (Send Money)</span>
+                <b class="mono">${AS.WA_NUMBER}
+                  <button class="btn btn-ghost btn-sm" data-copy="${AS.WA_NUMBER}" style="margin-left:6px">Copy</button>
+                </b>
+              </div>
+              <div class="pb-note">bKash or Nagad → <b>Send Money</b> to the number above, then type the
+                Transaction ID from the confirmation SMS below.</div>
+              <div class="field" style="margin:10px 0 0">
+                <label>Transaction ID <span style="color:var(--accent)">*</span></label>
+                <input id="trx" placeholder="e.g. 9F2K7LQ1XZ" autocomplete="off">
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="payBtn">Submit payment</button>
             <p style="font-size:11.5px;color:var(--dim-2);margin:2px 0 0">
-              Demo mode: bKash and Nagad are simulated. WhatsApp opens a chat with the order pre-filled.
+              We check the transaction and the licence appears under <b>My licences</b> — usually within 30 minutes.
             </p>
+            ${demoOn ? `<p style="font-size:10.5px;color:var(--dim-2);margin:0;opacity:.8">
+              Demo build:
+              <a href="#" id="demoPay" style="color:var(--dim-2);text-decoration:underline">skip verification and issue the key now</a>.
+            </p>` : ""}
           </div>
         </div>
       </div>`;
@@ -269,7 +289,7 @@
             <div class="rcp-kind">Tax Invoice</div>
             <div class="rcp-no">${o.invoice || "—"}</div>
             <div class="rcp-date">Issued ${o.date}</div>
-            <div class="rcp-stamp ${paid ? "paid" : "unpaid"}">${paid ? "PAID" : "UNPAID"}</div>
+            <div class="rcp-stamp ${paid ? "paid" : "pending"}">${paid ? "PAID" : "PENDING"}</div>
           </div>
         </div>
 
@@ -298,9 +318,10 @@
         </div>
 
         <div class="rcp-pay">
-          <div>
-            <div class="rcp-label">Paid via</div>
-            <div class="rcp-payname">${paid ? o.method : "—"}</div>
+          <div style="text-align:right">
+            <div class="rcp-label">${paid ? "Paid via" : "Payment method"}</div>
+            <div class="rcp-payname">${o.method}</div>
+            ${o.trx && o.trx !== "DEMO" ? `<div class="rcp-meta" style="margin-top:2px">TrxID ${o.trx}</div>` : ""}
           </div>
         </div>
 
@@ -311,7 +332,7 @@
         </div>
 
         <div class="rcp-foot">
-          <div class="rcp-terms">${paid ? "Paid on " + o.date + ". " : "Payment pending. "}
+          <div class="rcp-terms">${paid ? "Paid on " + o.date + ". " : (o.trx ? "Payment submitted on " + o.date + " (TrxID " + o.trx + "). We verify it and issue the licence. " : "Payment pending. ")}
             This licence is non-transferable and is locked to the registered computer once it is activated.</div>
           <div class="rcp-sign"><div class="rcp-line"></div>Authorised signature</div>
         </div>
@@ -319,7 +340,7 @@
 
       <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
         ${paid ? '<button class="btn btn-primary" onclick="window.print()">Print / save PDF</button>' :
-          `<a class="btn btn-primary" href="https://wa.me/88017886609972?text=${encodeURIComponent("Hi, I want to complete payment for " + (o.invoice || o.id))}" target="_blank" rel="noopener">Complete on WhatsApp</a>`}
+          `<a class="btn btn-primary" href="${AS.waLink("Payment proof for " + (o.invoice || o.id) + (o.trx ? " — TrxID " + o.trx : "") + " — " + AS.money(o.amount))}" target="_blank" rel="noopener">Send proof on WhatsApp</a>`}
         <a class="btn btn-ghost" href="#invoices">Back to invoices</a>
       </div>`;
   }
@@ -425,23 +446,43 @@
       return;
     }
 
+    const demo = e.target.closest("#demoPay");
+    if (demo) {
+      e.preventDefault();
+      const p = AS.cartProduct();
+      if (!p) return;
+      const method = (document.querySelector('input[name="pm"]:checked') || {}).value || "bKash";
+      const { order } = AS.pay(method, { trxId: "DEMO", verifyNow: true });
+      state = AS.load();
+      location.hash = "#receipt/" + order.id;
+      showToast("Demo: key issued");
+      return;
+    }
+
     const payBtn = e.target.closest("#payBtn");
     if (payBtn) {
       const method = (document.querySelector('input[name="pm"]:checked') || {}).value || "bKash";
+      const trxEl = document.getElementById("trx");
+      const trx = trxEl ? trxEl.value.trim().toUpperCase() : "";
       const p = AS.cartProduct();
       if (!p) return;
-      const { order, lic } = AS.pay(method);
-      state = AS.load();
-      if (method === "WhatsApp") {
-        const msg = `Hi! I want to pay for ${p.name} (${order.invoice}) — ${AS.money(p.price)}. Account: ${state.user.name}, ${state.user.phone}`;
-        window.open(AS.waLink(msg), "_blank", "noopener");
-        location.hash = "#receipt/" + order.id;
-        showToast("Order saved — finish payment on WhatsApp");
-      } else {
-        location.hash = "#receipt/" + order.id;
-        showToast("Payment confirmed");
+
+      if (method !== "WhatsApp" && trx.length < 6) {
+        showToast("Enter the Transaction ID");
+        if (trxEl) trxEl.focus();
+        return;
       }
-      if (lic) setTimeout(() => {}, 0);
+
+      const { order } = AS.pay(method, { trxId: trx, verifyNow: false });
+      state = AS.load();
+
+      const msg = method === "WhatsApp"
+        ? `Hi! I want to pay for ${p.name} — ${AS.money(p.price)} (${order.invoice}). Account: ${state.user.name}, ${state.user.phone}`
+        : `Payment sent for ${order.invoice}\nProduct: ${p.name}\nAmount: ${AS.money(p.price)}\nMethod: ${method}\nTransaction ID: ${trx}\nName: ${state.user.name}\nPhone: ${state.user.phone}`;
+
+      if (method === "WhatsApp") window.open(AS.waLink(msg), "_blank", "noopener");
+      location.hash = "#receipt/" + order.id;
+      showToast(method === "WhatsApp" ? "Order saved — finish on WhatsApp" : "Payment submitted for verification");
       return;
     }
 
